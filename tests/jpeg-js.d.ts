@@ -4,10 +4,14 @@
 // surface they use is declared here instead of pulling in @types/node.
 declare module "fs" {
   export function readFileSync(path: string): Uint8Array;
+  export function existsSync(path: string): boolean;
 }
 declare module "path" {
   export function dirname(p: string): string;
   export function join(...parts: string[]): string;
+}
+declare module "module" {
+  export function createRequire(url: string): (id: string) => any;
 }
 declare module "url" {
   export function fileURLToPath(u: string): string;

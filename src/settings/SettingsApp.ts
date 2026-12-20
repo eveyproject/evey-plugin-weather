@@ -217,7 +217,7 @@ export class SettingsApp {
       // re-geocodes the name. Without one (search failed or empty), the bare
       // name goes with no coordinates and the widget geocodes it.
       const place: Residence = picked
-        ? { city: picked.name, units, lat: picked.lat, lon: picked.lon }
+        ? { city: picked.name, units, lat: picked.lat, lon: picked.lon, region: picked.admin1 ?? "", country: picked.country ?? "" }
         : { city: this.cityEl?.value.trim() ?? "", units, lat: null, lon: null };
       await this.store.save(place);
       this.bridge.toast("success", this.t("set_saved"));

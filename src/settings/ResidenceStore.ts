@@ -9,6 +9,10 @@ export const CITY_KEY = "residence.city";
 export const UNITS_KEY = "residence.units";
 export const LAT_KEY = "residence.lat";
 export const LON_KEY = "residence.lon";
+// Shown by the native surfaces only, written here so they never name the
+// region of a former city.
+export const REGION_KEY = "residence.region";
+export const COUNTRY_KEY = "residence.country";
 
 export interface ResidenceStore {
   load(init: HostInit): Promise<Residence>;
@@ -46,12 +50,14 @@ export class ProfileResidenceStore implements ResidenceStore {
       this.bridge.setPref(CITY_KEY, place.city),
       this.bridge.setPref(LAT_KEY, coordText(place.lat)),
       this.bridge.setPref(LON_KEY, coordText(place.lon)),
+      this.bridge.setPref(REGION_KEY, place.region ?? ""),
+      this.bridge.setPref(COUNTRY_KEY, place.country ?? ""),
     ]);
   }
 }
 
-// The server's default place, in the plugin config (config_schema city, lat,
-// lon, units). The host merges these keys into the stored config and checks
+// The server's default place, in the plugin config (config_schema city,
+// region, country, lat, lon, units). The host merges these keys into the stored config and checks
 // them against the schema.
 export class ServerResidenceStore implements ResidenceStore {
   constructor(private bridge: HostBridge) {}
@@ -63,6 +69,8 @@ export class ServerResidenceStore implements ResidenceStore {
   async save(place: Residence): Promise<void> {
     await this.bridge.saveConfig({
       city: place.city,
+      region: place.region ?? "",
+      country: place.country ?? "",
       lat: coordText(place.lat),
       lon: coordText(place.lon),
       units: place.units,

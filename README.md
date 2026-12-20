@@ -10,7 +10,7 @@
 - ☁️ **A sky that matches**: sun, clouds, rain, snow, fog, thunder.
 - 🌙 **The real sun and moon**: NASA photos, the moon in its actual phase tonight, the sun rising and setting at the real times.
 - 👨‍👩‍👧 **Everyone their own city**: each profile picks its city and its unit (°C or °F).
-- 📺 **Everywhere**: web, phone and TV.
+- 📺 **Everywhere**: web, phone and TV. Where the live sky cannot be drawn (a television, an app without a browser), Evey shows the same screens drawn by the app itself, with the sky as a recorded loop.
 
 ## Install
 
@@ -20,7 +20,7 @@
 
 The weather shows up on everyone's home screen right away, for Paris until you set a city.
 
-> Needs Evey **0.1.10** or later.
+> Needs Evey **0.1.24** or later.
 
 ## Settings
 
@@ -47,7 +47,7 @@ A profile that has not picked a city uses the server's default. Set it in **Admi
 |---|---|
 | ✅ Stores | each profile's city and unit, inside Evey |
 | ✅ Connects to | `open-meteo.com` (forecast and city search) and NASA's `sdo.gsfc.nasa.gov` (the day's picture of the sun), nothing else |
-| ❌ Never | reads your library, your account or what you watch |
+| ❌ Never | reads your library, your account or what you watch; it only knows which profile is looking, to keep its city search apart |
 
 Evey enforces that list: the plugin cannot reach any other address.
 
@@ -57,6 +57,8 @@ Evey enforces that list: the plugin cannot reach any other address.
 
 **Can I hide it for one profile?** Yes, with **Customize** at the top of the home screen.
 
+**Live sky or recorded sky?** The live sky is drawn wherever it can be. The administrator may choose otherwise on the plugin's card in **Admin > Plugins**: the recorded sky everywhere, or the live one wherever it can be. A city or a unit chosen in one is the one the other shows.
+
 <details>
 <summary><b>For developers</b></summary>
 
@@ -64,7 +66,14 @@ Evey enforces that list: the plugin cannot reach any other address.
 
 - `network`, limited to `api.open-meteo.com`, `geocoding-api.open-meteo.com` and `sdo.gsfc.nasa.gov`.
 - `prefs`: each profile's city and units.
-- Slots: `home.section` (the widget), `settings.user.appearance` (each profile's city picker) and `admin.plugin.config` (the server's default city, same picker).
+- `api.user`: the native city search remembers its results per profile.
+- Slots: `home.section` (the widget), `settings.user.appearance` (each profile's city picker) and `admin.plugin.config` (the server's default city, same picker), each declared twice: a web module under `frontend` and a native surface under `sdui`, with `preferred_ui: webview`.
+
+### Native surfaces
+
+`native/` answers Evey's `sdui.render` and `sdui.action` events with documents the client draws with its own components: the banner (a recorded loop of the sky for the condition and moment of the day, the sun or the moon in it, the rain or the snow laid over it), and the two city pickers. A profile's choices go to the same prefs keys as the web modules (`residence.city`, `residence.region`, `residence.country`, `residence.lat`, `residence.lon`, `residence.units`), through the request's `viewer` grant; the server default goes to the plugin config, from the administration only.
+
+The loops are recorded from the plugin's own renderer by `scripts/sky/record.sh` into `src/assets/native/`, and copied into `dist/` by the build.
 
 ### Configuration storage
 
@@ -126,6 +135,7 @@ The Evey project key has the fingerprint `sha256:c29eb603b19d99a50f3fa6c94b7e92c
 
 ### Version history
 
+- **1.2.0** - each screen also exists as a native surface, drawn by the app itself: on a television, in an app without a browser, or everywhere if the administrator chooses it. Both share each profile's city and units. Needs Evey 0.1.24.
 - **1.1.0** - the server's default city is set in the admin with the same picker as a profile's city, and stored with its coordinates (`lat`, `lon`), so a profile that has not chosen its own city no longer gets the wrong homonym. Needs Evey 0.1.10.
 - **1.0.0** - first release out of the Evey repository, under the name `weather` and signed with the Evey project key. It carries everything below.
 

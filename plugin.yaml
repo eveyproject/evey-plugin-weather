@@ -7,20 +7,33 @@ display_name:
   hi: मौसम
   zh: 天气
 kind: plugin
-version: 1.1.0
-min_evey_version: "0.1.10"
+version: 1.2.0
+# The first server that accepts a slot declared both as a web module and
+# as a native surface, and gives the backend a grant on the viewer's prefs.
+min_evey_version: "0.1.24"
 description: "The weather where you live, on your home screen, behind a sky that matches it - sun, clouds, rain, snow, and the moon in its real phase tonight. Pick your city and your units in the settings; the admin sets the server default the same way."
 author: Evey project
 language: nodejs
 entrypoint: node main.js
+# network: the forecast, the city search and the photos of the sun, read
+# through the host's brokered Fetch. prefs: each profile's city and units,
+# kept by the web modules and reached by the native surfaces through the
+# request's grant. api.user: the native city search remembers its results
+# per profile, so one profile never sees another's.
 permissions:
   - network
   - prefs
+  - api.user
 external_fetch:
   - api.open-meteo.com
   - geocoding-api.open-meteo.com
   - sdo.gsfc.nasa.gov
 web_root: dist
+# Each screen twice: a web module (the sky drawn live by WebGL) and a native
+# surface (the client's own components, the sky as a recorded loop). The web
+# module is drawn where it can be; a television or a client without a
+# browser draws the native one, and the administrator may choose either.
+preferred_ui: webview
 frontend:
   - slot: home.section
     src: dist/index.js
@@ -28,6 +41,10 @@ frontend:
     src: dist/settings.js
   - slot: admin.plugin.config
     src: dist/admin.js
+sdui:
+  - slot: home.section
+  - slot: settings.user.appearance
+  - slot: admin.plugin.config
 config_schema:
   city:
     type: string
@@ -35,6 +52,14 @@ config_schema:
     required: true
     default: Paris
     description: Default city for profiles that have not chosen their own
+  region:
+    type: string
+    label: Region
+    description: Region of the default city, set by the city picker
+  country:
+    type: string
+    label: Country
+    description: Country of the default city, set by the city picker
   lat:
     type: number
     label: Latitude

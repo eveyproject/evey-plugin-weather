@@ -11,6 +11,10 @@ export interface Residence {
   units: Units;
   lat: number | null;
   lon: number | null;
+  // Where a picked city is, to tell two of one name apart; empty for a name
+  // typed by hand. Kept for the native surfaces, which show it.
+  region?: string;
+  country?: string;
 }
 
 // What the widget does next: use `coord` as is, or geocode `city` when null.

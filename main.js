@@ -1,9 +1,15 @@
 // Weather plugin v2 - backend.
 //
-// Two jobs:
-//   1. gRPC lifecycle stub so the host keeps the plugin "running" and the
-//      frontend slot active.
-//   2. Sun-image updater: fetches the current NASA/SDO full-disc image for the
+// Three jobs:
+//   1. gRPC lifecycle so the host keeps the plugin "running" and its slots
+//      active.
+//   2. The native surfaces (native/): Evey asks for a document
+//      ("sdui.render") where it draws the client's own components instead
+//      of the web modules - on a television, in a third-party client, or
+//      when the administrator chooses it - and sends back what the viewer
+//      pressed ("sdui.action"). Each profile's city and units are the same
+//      prefs the web modules keep, reached through the request's `viewer`.
+//   3. Sun-image updater: fetches the current NASA/SDO full-disc image for the
 //      day's channel and writes it into web_root (dist/) so the frontend can
 //      display the LIVE sun, not just the bundled snapshot. Runs server-side,
 //      so NASA's lack of CORS headers is irrelevant here; the frontend then
@@ -20,6 +26,7 @@ const protoLoader = require("@grpc/proto-loader");
 const path = require("path");
 const fs = require("fs");
 const { prepareSunFrame } = require("./sunFrameGuard");
+const { createBackend } = require("./native/backend");
 
 // ---- Sun image updater ----------------------------------------------------
 
@@ -112,7 +119,7 @@ function startSunUpdater() {
   if (sunTimer.unref) sunTimer.unref(); // don't keep the process alive just for this
 }
 
-// ---- gRPC lifecycle stub --------------------------------------------------
+// ---- gRPC lifecycle -------------------------------------------------------
 
 const PROTO_PATH = path.join(__dirname, "plugin_api.proto");
 const pkgDef = protoLoader.loadSync(PROTO_PATH, { keepCase: true });
@@ -129,11 +136,82 @@ if (!PLUGIN_SOCK) {
   process.exit(1);
 }
 
+// ---- Native surfaces -------------------------------------------------------
+
+const log = (level, message) => host.Log({ level, message, fields: {} }, () => {});
+const call = (method, request) => new Promise((resolve, reject) => host[method](request, (err, res) => (err ? reject(err) : resolve(res))));
+
+// The photo of the sun in the native banner: the full disc, as NASA frames
+// it, written under dist/ where Evey serves it. Until one is read, the
+// bundled photo is shown.
+const SUN_PHOTO_URL = `https://${SDO_HOST}/assets/img/latest/latest_512_0171.jpg`;
+const LIVE_DIR = path.join(DIST_DIR, "live");
+let sunPhoto = { src: "sun-photo.jpg", rev: "bundled" };
+async function updateSunPhoto() {
+  try {
+    const jpeg = await fetchBuffer(SUN_PHOTO_URL);
+    // A JPEG of a plausible size: Evey refuses a picture over 2 MiB, and an
+    // instrument that is off answers a near-empty frame.
+    if (jpeg.length < 8 * 1024 || jpeg.length > 2 * 1024 * 1024 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8 || jpeg[2] !== 0xff) throw new Error(`unusable frame (${jpeg.length} bytes)`);
+    fs.mkdirSync(LIVE_DIR, { recursive: true });
+    const tmp = path.join(LIVE_DIR, ".sun.jpg.tmp");
+    fs.writeFileSync(tmp, jpeg);
+    fs.renameSync(tmp, path.join(LIVE_DIR, "sun.jpg"));
+    // The revision changes with the file: clients fetch it again, once.
+    sunPhoto = { src: "live/sun.jpg", rev: `t${Math.floor(Date.now() / 1000)}` };
+  } catch (e) {
+    console.error(`weather: sun photo not updated: ${e.message || e}`);
+  }
+}
+
+const backend = createBackend({
+  getConfig: async (key) => {
+    const res = await call("GetConfig", { key });
+    return res && res.found ? res.value : "";
+  },
+  setConfig: (key, value) => call("SetConfig", { key, value }),
+  getData: async (key, viewer) => {
+    const res = await call("GetData", { key, viewer });
+    return res && res.found ? res.value : "";
+  },
+  setData: (key, viewer, value) => call("SetData", { key, value, viewer }),
+  fetchJson: async (url) => JSON.parse((await fetchBuffer(url)).toString("utf8")),
+  now: () => Date.now(),
+  sunPhoto: () => sunPhoto,
+  log: (level, message) => log(level === "warn" ? "LOG_LEVEL_WARN" : "LOG_LEVEL_INFO", message),
+});
+
+function readPayload(evt) {
+  try {
+    const value = JSON.parse(evt.payload_json || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+let photoTimer = null;
+function startPhotoUpdater() {
+  void updateSunPhoto();
+  photoTimer = setInterval(() => void updateSunPhoto(), 6 * 60 * 60 * 1000);
+  if (photoTimer.unref) photoTimer.unref();
+}
+
 const server = new grpc.Server();
 server.addService(proto.PluginService.service, {
-  Initialize(_call, cb) { startSunUpdater(); cb(null, { success: true }); },
-  Shutdown(_call, cb) { if (sunTimer) clearInterval(sunTimer); cb(null, {}); setTimeout(() => process.exit(0), 200); },
-  OnEvent(_call, cb) { cb(null, { handled: false }); },
+  Initialize(_call, cb) { startSunUpdater(); startPhotoUpdater(); cb(null, { success: true }); },
+  Shutdown(_call, cb) { if (sunTimer) clearInterval(sunTimer); if (photoTimer) clearInterval(photoTimer); cb(null, {}); setTimeout(() => process.exit(0), 200); },
+  OnEvent(evtCall, cb) {
+    const type = evtCall.request.event_type;
+    if (type !== "sdui.render" && type !== "sdui.action") return cb(null, { handled: false });
+    backend
+      .answer(type, readPayload(evtCall.request))
+      .then((doc) => cb(null, { handled: true, result_json: JSON.stringify(doc) }))
+      .catch((err) => {
+        log("LOG_LEVEL_ERROR", `${type} failed: ${err}`);
+        cb(null, { handled: false });
+      });
+  },
   HealthCheck(_call, cb) { cb(null, { healthy: true, status: "ok" }); },
   GetCapabilities(_call, cb) { cb(null, { api_version: "1", capabilities: [] }); },
 });

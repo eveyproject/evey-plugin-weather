@@ -45,16 +45,16 @@ describe("ServerResidenceStore", () => {
     });
   });
 
-  it("saves city, lat, lon and units as strings through config.save", async () => {
+  it("saves city, region, country, lat, lon and units as strings through config.save", async () => {
     const { bridge, saved } = fakeBridge();
-    await new ServerResidenceStore(bridge).save({ city: "Brest", units: "celsius", lat: 48.39, lon: -4.49 });
-    expect(saved).toEqual([{ city: "Brest", lat: "48.39", lon: "-4.49", units: "celsius" }]);
+    await new ServerResidenceStore(bridge).save({ city: "Brest", units: "celsius", lat: 48.39, lon: -4.49, region: "Bretagne", country: "France" });
+    expect(saved).toEqual([{ city: "Brest", region: "Bretagne", country: "France", lat: "48.39", lon: "-4.49", units: "celsius" }]);
   });
 
   it("clears the coordinates for a bare name", async () => {
     const { bridge, saved } = fakeBridge();
     await new ServerResidenceStore(bridge).save({ city: "Paris", units: "fahrenheit", lat: null, lon: null });
-    expect(saved).toEqual([{ city: "Paris", lat: "", lon: "", units: "fahrenheit" }]);
+    expect(saved).toEqual([{ city: "Paris", region: "", country: "", lat: "", lon: "", units: "fahrenheit" }]);
   });
 
   it("propagates a refusal from the host", async () => {
@@ -101,6 +101,8 @@ describe("ProfileResidenceStore", () => {
       "residence.lat": "45.75",
       "residence.lon": "4.85",
       "residence.units": "celsius",
+      "residence.region": "",
+      "residence.country": "",
     });
     expect(saved).toEqual([]);
   });
@@ -164,5 +166,26 @@ describe("errorText", () => {
     expect(errorText("Couldn't save", "city is required")).toBe("Couldn't save: city is required");
     expect(errorText("Couldn't save", new Error(""))).toBe("Couldn't save");
     expect(errorText("Couldn't save", undefined)).toBe("Couldn't save");
+  });
+});
+
+describe("ProfileResidenceStore and the native surfaces", () => {
+  it("keeps the picked city's region and country beside it, under the keys the native surfaces read", async () => {
+    const { bridge, prefs } = fakeBridge();
+    await new ProfileResidenceStore(bridge).save({ city: "Brest", units: "celsius", lat: 48.39, lon: -4.49, region: "Bretagne", country: "France" });
+    expect(prefs).toEqual({
+      "residence.city": "Brest",
+      "residence.units": "celsius",
+      "residence.lat": "48.39",
+      "residence.lon": "-4.49",
+      "residence.region": "Bretagne",
+      "residence.country": "France",
+    });
+  });
+
+  it("clears the former city's region and country for a name typed by hand", async () => {
+    const { bridge, prefs } = fakeBridge({ "residence.region": "Illinois", "residence.country": "United States" });
+    await new ProfileResidenceStore(bridge).save({ city: "Lyon", units: "celsius", lat: null, lon: null });
+    expect([prefs["residence.region"], prefs["residence.country"]]).toEqual(["", ""]);
   });
 });
