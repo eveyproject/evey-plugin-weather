@@ -12,6 +12,14 @@
 - 👨‍👩‍👧 **Everyone their own city**: each profile picks its city and its unit (°C or °F).
 - 📺 **Everywhere**: web, phone and TV. Where the live sky cannot be drawn (a television, an app without a browser), Evey shows the same screens drawn by the app itself, with the sky as a recorded loop.
 
+## On a TV and in the app
+
+The same screens, drawn by the Evey app itself: the banner on a TV, the city picker on a phone.
+
+![The weather banner on a TV, drawn by the Evey app](docs/tv.webp)
+
+<img src="docs/phone.webp" width="360" alt="The city picker on a phone, drawn by the Evey app: one search, every Brest with its region and country">
+
 ## Install
 
 1. In Evey, open **Admin > Plugins** and click **Install Plugin**.
