@@ -41,6 +41,7 @@ function host(code = 0) {
     setConfig: async (key: string, value: string) => void config.set(key, value),
     getData: async (key: string, viewer: string) => prefs.get(`${viewer}/${key}`) ?? "",
     setData: async (key: string, viewer: string, value: string) => void prefs.set(`${viewer}/${key}`, value),
+    deleteData: async (key: string, viewer: string) => void prefs.delete(`${viewer}/${key}`),
     fetchJson: async (url: string) => {
       fetched.push(url);
       return url.includes("geocoding-api") ? CITIES : forecast(code);
@@ -123,7 +124,15 @@ describe("the native surfaces", () => {
     const h = host();
     await h.ask("sdui.action", act("settings.user.appearance", "search", { q: "Springfield" }));
     await h.ask("sdui.action", act("settings.user.appearance", "city", { name: "Springfield", admin1: "Illinois", country: "United States", lat: "39.80172", lon: "-89.64371" }));
-    expect(h.prefs.get("grant-1/search.profile")).toBe("");
+    expect(h.prefs.has("grant-1/search.profile")).toBe(false);
+  });
+
+  it("removes a search left unfinished once it has lapsed", async () => {
+    const h = host();
+    const old = { at: Date.UTC(2131, 2, 3, 11, 50), search: { query: "Springfield", results: [], failed: false } };
+    h.prefs.set("grant-1/search.profile", JSON.stringify(old));
+    expect(JSON.stringify(await h.ask("sdui.render", request("settings.user.appearance")))).not.toContain("Springfield\"");
+    expect(h.prefs.has("grant-1/search.profile")).toBe(false);
   });
 
   it("names only pictures the build puts under dist/", async () => {

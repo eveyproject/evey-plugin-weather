@@ -175,6 +175,7 @@ const backend = createBackend({
     return res && res.found ? res.value : "";
   },
   setData: (key, viewer, value) => call("SetData", { key, value, viewer }),
+  deleteData: (key, viewer) => call("DeleteData", { key, viewer }),
   fetchJson: async (url) => JSON.parse((await fetchBuffer(url)).toString("utf8")),
   now: () => Date.now(),
   sunPhoto: () => sunPhoto,
