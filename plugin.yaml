@@ -30,10 +30,11 @@ external_fetch:
   - sdo.gsfc.nasa.gov
 web_root: dist
 # Each screen twice: a web module (the sky drawn live by WebGL) and a native
-# surface (the client's own components, the sky as a recorded loop). The web
-# module is drawn where it can be; a television or a client without a
-# browser draws the native one, and the administrator may choose either.
-preferred_ui: webview
+# surface (the client's own components, the sky as a recorded loop). auto:
+# each device draws the web module where it holds it, and the native surface
+# with little memory, without WebGL, or once it fell behind on the live sky.
+# The administrator may choose either for every device.
+preferred_ui: auto
 frontend:
   - slot: home.section
     src: dist/index.js

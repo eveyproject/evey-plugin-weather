@@ -57,7 +57,7 @@ Evey enforces that list: the plugin cannot reach any other address.
 
 **Can I hide it for one profile?** Yes, with **Customize** at the top of the home screen.
 
-**Live sky or recorded sky?** The live sky is drawn wherever it can be. The administrator may choose otherwise on the plugin's card in **Admin > Plugins**: the recorded sky everywhere, or the live one wherever it can be. A city or a unit chosen in one is the one the other shows.
+**Live sky or recorded sky?** Each device draws the live sky if it keeps up with it, and the recorded one if it has little memory or falls behind. The administrator may choose otherwise on the plugin's card in **Admin > Plugins**: the recorded sky everywhere, or the live one wherever it can be. A city or a unit chosen in one is the one the other shows.
 
 <details>
 <summary><b>For developers</b></summary>
@@ -67,7 +67,7 @@ Evey enforces that list: the plugin cannot reach any other address.
 - `network`, limited to `api.open-meteo.com`, `geocoding-api.open-meteo.com` and `sdo.gsfc.nasa.gov`.
 - `prefs`: each profile's city and units.
 - `api.user`: the native city search remembers its results per profile.
-- Slots: `home.section` (the widget), `settings.user.appearance` (each profile's city picker) and `admin.plugin.config` (the server's default city, same picker), each declared twice: a web module under `frontend` and a native surface under `sdui`, with `preferred_ui: webview`.
+- Slots: `home.section` (the widget), `settings.user.appearance` (each profile's city picker) and `admin.plugin.config` (the server's default city, same picker), each declared twice: a web module under `frontend` and a native surface under `sdui`, with `preferred_ui: auto`.
 
 ### Native surfaces
 
@@ -135,7 +135,7 @@ The Evey project key has the fingerprint `sha256:c29eb603b19d99a50f3fa6c94b7e92c
 
 ### Version history
 
-- **1.2.0** - each screen also exists as a native surface, drawn by the app itself: on a television, in an app without a browser, or everywhere if the administrator chooses it. Both share each profile's city and units. Needs Evey 0.1.24.
+- **1.2.0** - each screen also exists as a native surface, drawn by the app itself: on a television, in an app without a browser, on a device that does not keep up with the live sky, or everywhere if the administrator chooses it. Both share each profile's city and units. Needs Evey 0.1.24.
 - **1.1.0** - the server's default city is set in the admin with the same picker as a profile's city, and stored with its coordinates (`lat`, `lon`), so a profile that has not chosen its own city no longer gets the wrong homonym. Needs Evey 0.1.10.
 - **1.0.0** - first release out of the Evey repository, under the name `weather` and signed with the Evey project key. It carries everything below.
 
