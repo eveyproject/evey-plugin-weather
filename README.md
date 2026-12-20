@@ -47,7 +47,7 @@ A profile that has not picked a city uses the server's default. Set it in **Admi
 |---|---|
 | ✅ Stores | each profile's city and unit, inside Evey |
 | ✅ Connects to | `open-meteo.com` (forecast and city search) and NASA's `sdo.gsfc.nasa.gov` (the day's picture of the sun), nothing else |
-| ❌ Never | reads your library, your account or what you watch; it only knows which profile is looking, to keep its city search apart |
+| ❌ Never | reads your library, your account or what you watch |
 
 Evey enforces that list: the plugin cannot reach any other address.
 
@@ -66,12 +66,11 @@ Evey enforces that list: the plugin cannot reach any other address.
 
 - `network`, limited to `api.open-meteo.com`, `geocoding-api.open-meteo.com` and `sdo.gsfc.nasa.gov`.
 - `prefs`: each profile's city and units.
-- `api.user`: the native city search remembers its results per profile.
 - Slots: `home.section` (the widget), `settings.user.appearance` (each profile's city picker) and `admin.plugin.config` (the server's default city, same picker), each declared twice: a web module under `frontend` and a native surface under `sdui`, with `preferred_ui: auto`.
 
 ### Native surfaces
 
-`native/` answers Evey's `sdui.render` and `sdui.action` events with documents the client draws with its own components: the banner (a recorded loop of the sky for the condition and moment of the day, the sun or the moon in it, the rain or the snow laid over it), and the two city pickers. A profile's choices go to the same prefs keys as the web modules (`residence.city`, `residence.region`, `residence.country`, `residence.lat`, `residence.lon`, `residence.units`), through the request's `viewer` grant; the server default goes to the plugin config, from the administration only.
+`native/` answers Evey's `sdui.render` and `sdui.action` events with documents the client draws with its own components: the banner (a recorded loop of the sky for the condition and moment of the day, the sun or the moon in it, the rain or the snow laid over it), and the two city pickers. A profile's choices go to the same prefs keys as the web modules (`residence.city`, `residence.region`, `residence.country`, `residence.lat`, `residence.lon`, `residence.units`), through the request's `viewer` grant, which never says who is looking. The last city search of a screen is kept there too (`search.profile`, `search.server`), for five minutes, so the results are still shown when Evey asks for the screen again. The server default goes to the plugin config, from the administration only.
 
 The loops are recorded from the plugin's own renderer by `scripts/sky/record.sh` into `src/assets/native/`, and copied into `dist/` by the build.
 

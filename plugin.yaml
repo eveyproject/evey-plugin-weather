@@ -18,12 +18,10 @@ entrypoint: node main.js
 # network: the forecast, the city search and the photos of the sun, read
 # through the host's brokered Fetch. prefs: each profile's city and units,
 # kept by the web modules and reached by the native surfaces through the
-# request's grant. api.user: the native city search remembers its results
-# per profile, so one profile never sees another's.
+# request's grant, which never says who is looking.
 permissions:
   - network
   - prefs
-  - api.user
 external_fetch:
   - api.open-meteo.com
   - geocoding-api.open-meteo.com

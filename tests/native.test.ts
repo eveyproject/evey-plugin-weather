@@ -76,7 +76,7 @@ describe("the native surfaces", () => {
     const h = host();
     await h.ask("sdui.action", act("settings.user.appearance", "city", { name: "Springfield", admin1: "Illinois", country: "United States", lat: "39.80172", lon: "-89.64371" }));
     await h.ask("sdui.action", act("settings.user.appearance", "units", { value: "fahrenheit" }));
-    expect(Object.fromEntries(h.prefs)).toEqual({
+    expect(Object.fromEntries([...h.prefs].filter(([k]) => k.includes("residence.")))).toEqual({
       "grant-1/residence.city": "Springfield",
       "grant-1/residence.region": "Illinois",
       "grant-1/residence.country": "United States",
@@ -98,6 +98,32 @@ describe("the native surfaces", () => {
     await h.ask("sdui.action", act("admin.plugin.config", "city", { name: "Springfield", admin1: "Illinois", country: "United States", lat: "39.80172", lon: "-89.64371" }));
     expect([h.config.get("city"), h.config.get("region"), h.config.get("country"), h.config.get("lat")]).toEqual(["Springfield", "Illinois", "United States", "39.80172"]);
     expect(h.prefs.size).toBe(0);
+  });
+
+  it("finds a city, and shows the results again on the next render, without knowing who is looking", async () => {
+    const h = host();
+    const req = { user: undefined };
+    const answered = JSON.stringify(await h.ask("sdui.action", act("settings.user.appearance", "search", { q: "Springfield" }, req)));
+    expect(answered).toContain("Illinois");
+    // Kept in the viewer's own prefs, through the grant.
+    expect([...h.prefs.keys()]).toEqual(["grant-1/search.profile"]);
+    expect(JSON.stringify(await h.ask("sdui.render", request("settings.user.appearance", req)))).toContain("Illinois");
+    // Another viewer, another grant: nothing of the first one's search.
+    expect(JSON.stringify(await h.ask("sdui.render", request("settings.user.appearance", { ...req, viewer: "grant-2" })))).not.toContain("Illinois");
+  });
+
+  it("answers a search even without a grant to keep it in", async () => {
+    const h = host();
+    const answered = JSON.stringify(await h.ask("sdui.action", act("settings.user.appearance", "search", { q: "Springfield" }, { viewer: undefined })));
+    expect(answered).toContain("Illinois");
+    expect(h.prefs.size).toBe(0);
+  });
+
+  it("forgets the search once a city is picked", async () => {
+    const h = host();
+    await h.ask("sdui.action", act("settings.user.appearance", "search", { q: "Springfield" }));
+    await h.ask("sdui.action", act("settings.user.appearance", "city", { name: "Springfield", admin1: "Illinois", country: "United States", lat: "39.80172", lon: "-89.64371" }));
+    expect(h.prefs.get("grant-1/search.profile")).toBe("");
   });
 
   it("names only pictures the build puts under dist/", async () => {

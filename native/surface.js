@@ -93,12 +93,6 @@ function normalizeUnits(value, fallback) {
   return UNITS.includes(value) ? value : UNITS.includes(fallback) ? fallback : "celsius";
 }
 
-// profileOf is whose choices a request reads and writes: the viewer's
-// profile, or "" for an anonymous request (no api.user permission).
-function profileOf(request) {
-  const user = request && request.user;
-  return user && user.id ? String(user.profile_id || user.id) : "";
-}
 // The keys of a profile's choices in its prefs: the web modules keep them
 // under the same names (src/settings/ResidenceStore.ts), so either one reads
 // what the other wrote.
@@ -414,7 +408,6 @@ module.exports = {
   normalizeUnits,
   normalizePlace,
   placeLabel,
-  profileOf,
   PREF,
   conditionKey,
   skyMood,
